@@ -88,13 +88,14 @@ Resultado esperado en los logs:
 
 ## Publish / Subscribe con ALMemory
 
-Hay cinco ejemplos completos de publish/subscribe en la carpeta `naoqi_pySketch/work/`:
+Hay seis ejemplos completos de publish/subscribe en la carpeta `naoqi_pySketch/work/`:
 
 - [![Ejemplo 1](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-1-pubsub.yml/badge.svg?branch=main)](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-1-pubsub.yml) `pubsub_publisher.py` / `pubsub_subscriber.py` — ejemplo 1: contador creciente publicado en `example/test/counter`.
-- [![Ejemplo 2](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-2-latency.yml/badge.svg?branch=main)](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-2-latency.yml) `pubsub_latency.py` — ejemplo 2: medición de **latencia y jitter** mediante timestamps en `example/latency/ts`.
+- [![Ejemplo 2](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-2-latency.yml/badge.svg?branch=main)](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-2-latency.yml) `pubsub_latency.py` — ejemplo 2: medición de **latencia y jitter** mediante intervalos de llegada en `example/latency/seq`.
 - [![Ejemplo 3](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-3-subscribe-event.yml/badge.svg?branch=main)](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-3-subscribe-event.yml) `subscribe_event.py` (+ `nao_subscribe_event_callback.py`) — ejemplo 3: **subscribeToEvent**, suscripcion a eventos de ALMemory en `example/subscribe_event/demo`.
 - [![Ejemplo 4](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-4-albroker.yml/badge.svg?branch=main)](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-4-albroker.yml) `nao_broker_demo.py` (+ `nao_broker_module.py`) — ejemplo 4: **ALBroker**, modulos Python como servicios remotos.
 - [![Ejemplo 5](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-5-multithread.yml/badge.svg?branch=main)](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-5-multithread.yml) `nao_multiprocessing_demo.py` — ejemplo 5: **multihilo / multiproceso** con ALMemory (ROS 2 vs NAOqi).
+- `pubsub_payload.py` — ejemplo 6: **latencia y jitter con diferentes tamaños de payload** (sin accion de GitHub Actions asociada).
 
 ### [![Ejemplo 1](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-1-pubsub.yml/badge.svg?branch=main)](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-1-pubsub.yml) Ejemplo 1: contador (pub/sub básico)
 
@@ -395,6 +396,43 @@ Total eventos procesados: N
 Ejemplo multihilo detenido.
 ```
 
+### Ejemplo 6: latencia y jitter con diferentes tamaños de payload
+
+**Nota:** este ejemplo **no tiene accion de GitHub Actions** asociada; ejecútalo manualmente.
+
+El objetivo es observar el compromiso (trade-off) al cambiar el tamaño del paquete publicado en ALMemory: a mayor tamano de payload, mayor latencia y jitter.
+
+**1. Arranca el suscriptor de payloads:**
+
+```bash
+docker run -d --name pubsub_payload_sub --network host \
+  -v $(pwd)/naoqi_pySketch/work:/app \
+  -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
+  pynaoqi:test python2.7 /app/pubsub_payload.py sub
+```
+
+**2. Arranca el publicador de payloads:**
+
+```bash
+docker run --rm --network host \
+  -v $(pwd)/naoqi_pySketch/work:/app \
+  -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
+  pynaoqi:test python2.7 /app/pubsub_payload.py pub
+```
+
+El publicador escribe en tres claves independientes (`example/payload/small`, `example/payload/medium`, `example/payload/large`) con strings de aproximadamente 10, 100 y 1000 bytes respectivamente. El suscriptor mide el intervalo de llegada y el jitter para cada clave, mostrando por pantalla la diferencia de comportamiento segun el tamano del paquete.
+
+Salida esperada del suscriptor (extracto):
+```
+[SUSCRIBED] example/payload/small (tamano=pequeno, len=20, muestra 1, llegada=850 us)
+[SUSCRIBED] example/payload/medium (tamano=mediano, len=110, muestra 1, llegada=1200 us)
+[SUSCRIBED] example/payload/large (tamano=grande, len=1010, muestra 1, llegada=2500 us)
+...
+[STATS] example/payload/small (tamano=pequeno): intervalo_medio=980.0 us, jitter=45.0 us
+[STATS] example/payload/medium (tamano=mediano): intervalo_medio=1020.0 us, jitter=110.0 us
+[STATS] example/payload/large (tamano=grande): intervalo_medio=1150.0 us, jitter=320.0 us
+```
+
 ### Limpieza
 
 ```bash
@@ -442,6 +480,7 @@ naoqi_pySketch/         # Dockerfile del entorno de desarrollo (pynaoqi, PySketc
     nao_broker_demo.py            # ejemplo 4: ALBroker (broker + cliente)
     nao_broker_module.py          # modulo ALModule para ejemplo 4
     nao_multiprocessing_demo.py   # ejemplo 5: multihilo con ALMemory
+    pubsub_payload.py               # ejemplo 6: latencia y jitter con diferentes payloads (sin CI)
     nao-publisher-template.py     # template original de SkRobot
 boost/                  # librerias boost 1.55 para runtime de NAOqi
 Dockerfile

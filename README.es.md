@@ -403,3 +403,14 @@ README.es.md            # copia en espanol (mantenida por compatibilidad)
 PLAN.md                 # plan y evidencia de verificacion
 .gitignore
 ```
+
+## Contexto académico
+
+Este repositorio se utiliza para las prácticas de **middleware para el diseño de
+software en robots** del máster universitario en **Robótica e Inteligencia
+Artificial (MU Robótica e Inteligencia Artificial)** de la
+[Universidad de León](https://www.unileon.es/estudiantes/oferta-academica/masteres/mu-robotica-e-inteligencia-artificial/plan-estudios?id=1751007&cursoa=2026&te=M).
+
+Los ejemplos cubren publish/subscribe con ALMemory, suscripción a eventos
+(`subscribeToEvent`), ALBroker con módulos Python remotos y modelos de
+concurrencia (multihilo con locks y colas), comparados con ROS 2.

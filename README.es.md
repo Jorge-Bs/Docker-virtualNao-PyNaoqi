@@ -147,6 +147,27 @@ El suscriptor recibirá cada valor mediante su callback de NAOqi:
 [SUSCRIBED] example/test/counter = 2  (mensaje: ...)
 ```
 
+## Flujo del ejemplo subscribeToEvent (ejemplo 3)
+
+```mermaid
+sequenceDiagram
+    participant C as Contenedor pynaoqi
+    participant S as Suscriptor subscribe_event.py
+    participant M as Módulo callback nao_subscribe_event_callback.py
+    participant A as ALMemory (NAOqi, :9559)
+    participant P as Publicador (hilo interno)
+
+    S->>A: ALProxy("ALMemory", ip, 9559)
+    S->>A: subscribeToEvent(clave, modulo, metodo)
+    A->>M: registra callback
+    note over P: bucle insertData(clave, contador)
+    P->>A: insertData(clave, valor)
+    A->>M: on_event_changed(clave, valor, mensaje)
+    M-->>S: imprime [EVENTO] clave=... valor=...
+    note over S: bucle time.sleep(0.5) mantiene vivo
+    S->>A: unsubscribeToEvent(clave, modulo)  (Ctrl+C)
+```
+
 ### Ejemplo 2: latencia y jitter
 
 **1. Arranca el suscriptor de latencia:**

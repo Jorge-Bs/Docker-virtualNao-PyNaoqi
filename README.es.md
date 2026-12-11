@@ -88,10 +88,11 @@ Resultado esperado en los logs:
 
 ## Publish / Subscribe con ALMemory
 
-Hay dos ejemplos completos de publish/subscribe en la carpeta `naoqi_pySketch/work/`:
+Hay tres ejemplos completos de publish/subscribe en la carpeta `naoqi_pySketch/work/`:
 
 - `pubsub_publisher.py` / `pubsub_subscriber.py` — ejemplo 1: contador creciente publicado en `example/test/counter`.
 - `pubsub_latency.py` — ejemplo 2: medición de **latencia y jitter** mediante timestamps en `example/latency/ts`.
+- `subscribe_event.py` (+ `nao_subscribe_event_callback.py`) — ejemplo 3: **subscribeToEvent**, suscripcion a eventos de ALMemory en `example/subscribe_event/demo`.
 
 ### Ejemplo 1: contador (pub/sub básico)
 
@@ -178,6 +179,50 @@ Salida esperada del suscriptor:
 [RESUMEN] jitter (desv. est.) = 150.0 us
 ```
 
+### Ejemplo 3: ALBroker (modulos Python como servicios remotos)
+
+**1. Arranca el broker (registra el modulo en NAOqi):**
+
+```bash
+docker run -d --name nao_broker --network host \
+  -v $(pwd)/naoqi_pySketch/work:/app \
+  -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
+  pynaoqi:test python2.7 /app/nao_broker_demo.py broker
+```
+
+Salida esperada:
+```
+Broker 'MiBroker' escuchando en 0.0.0.0:55555, conectado a NAO 127.0.0.1:9559
+Modulo 'ModuloSaludo' registrado en el broker.
+Broker listo. Esperando llamadas de clientes. Ctrl+C para salir.
+```
+
+**2. Ejecuta el cliente (llama a los metodos remotos):**
+
+```bash
+docker run --rm --network host \
+  -v $(pwd)/naoqi_pySketch/work:/app \
+  -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
+  pynaoqi:test python2.7 /app/nao_broker_demo.py client
+```
+
+Salida esperada del cliente:
+```
+Conectado al modulo remoto 'ModuloSaludo' en el puerto 55555
+[CLIENTE] saludar('alumno') -> 'Hola, alumno!'
+[CLIENTE] sumar(21, 21) -> 42
+[CLIENTE] Publicado en 'example/broker/saludo' para disparar el evento.
+
+Cliente terminado.
+```
+
+Y en los logs del broker se ve el modulo invocado y el evento recibido:
+```
+[MODULO] saludar('alumno') -> 'Hola, alumno!'
+[MODULO] sumar(21, 21) -> 42
+[EVENTO-BROKER] clave='example/broker/saludo' valor='evento desde ALBroker' mensaje=''
+```
+
 ### Limpieza
 
 ```bash
@@ -202,6 +247,10 @@ naoqi_pySketch/         # Dockerfile del entorno de desarrollo (pynaoqi, PySketc
     pubsub_subscriber.py          # ejemplo 1: suscriptor de contador
     pubsub_latency.py             # ejemplo 2: medicion de latencia y jitter
     nao_memory_callback.py        # modulo de callback para ejemplo 1
+    subscribe_event.py            # ejemplo 3: subscribeToEvent (ALMemory)
+    nao_subscribe_event_callback.py  # modulo de callback para ejemplo 3
+    nao_broker_demo.py            # ejemplo 4: ALBroker (broker + cliente)
+    nao_broker_module.py          # modulo ALModule para ejemplo 4
     nao-publisher-template.py     # template original de SkRobot
 boost/                  # librerias boost 1.55 para runtime de NAOqi
 Dockerfile

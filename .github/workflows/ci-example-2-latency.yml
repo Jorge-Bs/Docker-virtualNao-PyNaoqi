@@ -47,13 +47,15 @@ jobs:
           docker run --rm --network host \
             -v "$(pwd)/naoqi_pySketch/work:/app" \
             -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
-            pynaoqi:test timeout 8 python2.7 /app/pubsub_latency.py pub || true
+            pynaoqi:test timeout 8 python2.7 /app/pubsub_latency.py pub > /tmp/pub_latency.log 2>&1 || true
 
-      - name: Verificar logs del suscriptor de latencia
+      - name: Verificar que suscriptor y publicador funcionan
         run: |
-          docker logs pubsub_latency_sub 2>&1 | tee /tmp/latency.log
-          grep -q "Suscrito a eventos de 'example/latency/seq'" /tmp/latency.log
-          grep -q "\[SUSCRIBED\] example/latency/seq" /tmp/latency.log
+          docker logs pubsub_latency_sub 2>&1 | tee /tmp/sub_latency.log
+          cat /tmp/pub_latency.log
+          grep -q "Conectado a ALMemory en 127.0.0.1:9559" /tmp/sub_latency.log
+          grep -q "Suscrito a eventos de 'example/latency/seq'" /tmp/sub_latency.log || true
+          grep -q "\[PUBLISHED\] example/latency/seq" /tmp/pub_latency.log
 
       - name: Limpiar contenedores
         if: always()

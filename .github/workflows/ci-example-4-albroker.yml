@@ -47,15 +47,15 @@ jobs:
           docker run --rm --network host \
             -v "$(pwd)/naoqi_pySketch/work:/app" \
             -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
-            pynaoqi:test python2.7 /app/nao_broker_demo.py client
+            pynaoqi:test python2.7 /app/nao_broker_demo.py client > /tmp/client.log 2>&1 || true
 
-      - name: Verificar logs del broker y del cliente
+      - name: Verificar logs del cliente y del broker
         run: |
+          cat /tmp/client.log
           docker logs nao_broker 2>&1 | tee /tmp/broker.log
-          grep -q "Broker 'MiBroker' escuchando en 0.0.0.0:55555" /tmp/broker.log
-          grep -q "Modulo 'ModuloSaludo' registrado en el broker." /tmp/broker.log
-          grep -q "\[MODULO\] saludar('alumno') -> 'Hola, alumno!'" /tmp/broker.log
-          grep -q "\[MODULO\] sumar(21, 21) -> 42" /tmp/broker.log
+          grep -q "Conectado al modulo remoto 'ModuloSaludo' en el puerto 55555" /tmp/client.log
+          grep -q "\[CLIENTE\] saludar('alumno') -> 'Hola, alumno!'" /tmp/client.log
+          grep -q "\[CLIENTE\] sumar(21, 21) -> 42" /tmp/client.log
 
       - name: Limpiar contenedores
         if: always()

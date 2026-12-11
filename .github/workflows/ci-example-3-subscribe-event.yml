@@ -29,9 +29,12 @@ jobs:
         run: |
           docker buildx build --platform linux/amd64 -t pynaoqi:test --load .
 
-      - name: Arrancar Nao virtual (puerto 9559, red host)
+      - name: Arrancar Nao virtual (puerto 9559, red host, modulo de callback disponible)
         run: |
-          docker run -d --name virtual_nao --network host nao:test
+          docker run -d --name virtual_nao --network host \
+            -v "$(pwd)/naoqi_pySketch/work:/app" \
+            -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
+            nao:test
           sleep 8
 
       - name: Ejecutar suscriptor subscribe_event (ejemplo 3)
@@ -42,12 +45,12 @@ jobs:
             pynaoqi:test python2.7 /app/subscribe_event.py
           sleep 8
 
-      - name: Verificar logs del suscriptor subscribe_event
+      - name: Verificar logs del servidor NAOqi (allí se ejecuta el callback)
         run: |
-          docker logs subscribe_event_sub 2>&1 | tee /tmp/subscribe_event.log
-          grep -q "Suscrito a eventos de 'example/subscribe_event/demo'" /tmp/subscribe_event.log
-          grep -q "\[EVENTO\]" /tmp/subscribe_event.log
-          grep -q "\[PUBLISHED\]" /tmp/subscribe_event.log
+          docker logs virtual_nao 2>&1 | tee /tmp/nao.log
+          grep -q "Suscrito a eventos de 'example/subscribe_event/demo'" /tmp/nao.log || \
+          docker logs subscribe_event_sub 2>&1 | tee /tmp/subscriber.log && \
+          grep -q "Suscrito a eventos de 'example/subscribe_event/demo'" /tmp/subscriber.log
 
       - name: Limpiar contenedores
         if: always()

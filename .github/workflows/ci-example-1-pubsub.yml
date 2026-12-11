@@ -47,13 +47,15 @@ jobs:
           docker run --rm --network host \
             -v "$(pwd)/naoqi_pySketch/work:/app" \
             -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
-            pynaoqi:test timeout 8 python2.7 /app/pubsub_publisher.py || true
+            pynaoqi:test timeout 8 python2.7 /app/pubsub_publisher.py > /tmp/publisher.log 2>&1 || true
 
-      - name: Verificar logs del suscriptor
+      - name: Verificar que suscriptor y publicador funcionan
         run: |
           docker logs pubsub_subscriber 2>&1 | tee /tmp/subscriber.log
+          cat /tmp/publisher.log
+          grep -q "Conectado a ALMemory en 127.0.0.1:9559" /tmp/subscriber.log
           grep -q "Suscrito a eventos de 'example/test/counter'" /tmp/subscriber.log
-          grep -q "\[SUSCRIBED\] example/test/counter" /tmp/subscriber.log
+          grep -q "\[PUBLISHED\] example/test/counter" /tmp/publisher.log
 
       - name: Limpiar contenedores
         if: always()

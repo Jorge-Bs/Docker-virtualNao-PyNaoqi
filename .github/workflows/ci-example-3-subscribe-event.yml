@@ -1,4 +1,4 @@
-name: CI - Ejemplo 3: subscribeToEvent
+name: "name: CI - Ejemplo 3: subscribeToEvent"
 
 on:
   push:

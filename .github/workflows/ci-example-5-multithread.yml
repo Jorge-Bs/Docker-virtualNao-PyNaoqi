@@ -1,4 +1,4 @@
-name: CI - Ejemplo 5: multihilo con ALMemory
+name: "name: CI - Ejemplo 5: multihilo con ALMemory"
 
 on:
   push:

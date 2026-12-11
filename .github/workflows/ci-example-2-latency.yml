@@ -1,4 +1,4 @@
-name: CI - Ejemplo 2: latencia y jitter
+name: "name: CI - Ejemplo 2: latencia y jitter"
 
 on:
   push:

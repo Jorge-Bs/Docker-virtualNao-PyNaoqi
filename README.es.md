@@ -255,31 +255,31 @@ disparan en hilos propios del framework.
 
 ```mermaid
 graph TD
-    subgraph Nodo A
-        subgraph Callback Group A1 [Mutuamente excluyente]
+    subgraph NA["Nodo A"]
+        subgraph CGA1["Callback Group A1 [Mutuamente excluyente]"]
             cbA1[Callback timer]
             cbA2[Callback suscriptor]
         end
     end
-    subgraph Nodo B
-        subgraph Callback Group B1 [Reentrante]
+    subgraph NB["Nodo B"]
+        subgraph CGB1["Callback Group B1 [Reentrante]"]
             cbB1[Callback servicio]
             cbB2[Callback suscriptor]
         end
     end
-    Executor[Executor MultiThreaded<br/>pool de hilos]
+    EXEC[Executor MultiThreaded<br/>pool de hilos]
     DDS[(DDS Middleware<br/>hilos de red)]
 
-    Nodo A --> Executor
-    Nodo B --> Executor
-    DDS --> Nodo A
-    DDS --> Nodo B
-    Executor -.-> cbA1
-    Executor -.-> cbA2
-    Executor -.-> cbB1
-    Executor -.-> cbB2
+    NA --> EXEC
+    NB --> EXEC
+    DDS --> NA
+    DDS --> NB
+    EXEC -.-> cbA1
+    EXEC -.-> cbA2
+    EXEC -.-> cbB1
+    EXEC -.-> cbB2
 
-    style Executor fill:#f9f,stroke:#333
+    style EXEC fill:#f9f,stroke:#333
     style DDS fill:#bbf,stroke:#333
 ```
 
@@ -297,34 +297,34 @@ graph TD
 
 ```mermaid
 graph TD
-    subgraph NAOqi Framework [qi / ALBroker]
-        subgraph ALBroker [Broker en puerto 55555]
+    subgraph NQ["NAOqi Framework (qi / ALBroker)"]
+        subgraph AB["ALBroker (puerto 55555)"]
             Modulo[ModuloSaludo ALModule<br/>metodos remotos expuestos]
         end
-        subgraph ALMemory [ServiceDirectory + ALMemory :9559]
+        subgraph AM["ALMemory (ServiceDirectory + ALMemory :9559)"]
             Evento[Evento example/multithread/contador]
         end
-        HiloN[Hilo NAOqi 1<br/>callback on_event_changed]
-        HiloN2[Hilo NAOqi 2<br/>callback on_event_changed]
+        HN[Hilo NAOqi 1<br/>callback on_event_changed]
+        HN2[Hilo NAOqi 2<br/>callback on_event_changed]
     end
-    subgraph Contenedor pynaoqi [Python 2.7 + GIL]
-        HiloPub[Hilo publicador<br/>insertData cada 1 s]
-        HiloWorker[Hilo worker Python<br/>procesa cola + lock]
+    subgraph CT["Contenedor pynaoqi (Python 2.7 + GIL)"]
+        HP[Hilo publicador<br/>insertData cada 1 s]
+        HW[Hilo worker Python<br/>procesa cola + lock]
         Cola[(Queue.Queue<br/>cola thread-safe)]
     end
 
-    HiloPub --> ALMemory
-    ALMemory --> Evento
-    Evento -.-> HiloN
-    Evento -.-> HiloN2
-    HiloN --> Cola
-    HiloN2 --> Cola
-    Cola --> HiloWorker
-    Modulo -.-> ALBroker
-    ALBroker -.-> ALMemory
+    HP --> AM
+    AM --> Evento
+    Evento -.-> HN
+    Evento -.-> HN2
+    HN --> Cola
+    HN2 --> Cola
+    Cola --> HW
+    Modulo -.-> AB
+    AB -.-> AM
 
-    style NAOqi Framework fill:#f9f,stroke:#333
-    style Contenedor pynaoqi fill:#bbf,stroke:#333
+    style NQ fill:#f9f,stroke:#333
+    style CT fill:#bbf,stroke:#333
     style Cola fill:#bfb,stroke:#333
 ```
 

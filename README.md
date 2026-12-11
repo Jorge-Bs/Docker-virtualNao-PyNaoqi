@@ -9,7 +9,7 @@ Go into the naoqi_virtual folder and execute the following command to create the
 ```bash
 cd naoqi_virtual
 
-docker buildx build --platform linux/arm64 -t nao .
+docker buildx build --platform linux/amd64 -t nao .
 ```
 
 Once the image is created, we must execute the command to create the container exposing port 9559 on which the Nao is listening, by running this command:
@@ -20,12 +20,16 @@ docker run -it --name virtual_nao -p 9559:9559 nao
 
 Once this command is executed, our container will be started and our virtual Nao will be automatically executed.
 
+> **Note on architecture:** the NAOqi SDK (`naoqi-amd64-2.1.4.13-linux64`) and the `python:2.7` base image are **amd64-only**, so the image must be built for `--platform linux/amd64`. Building for `arm64` will not work with these binaries.
+
+> **Note on the SDK tarballs:** `naoqi-amd64-2.1.4.13.tar.bz2` (and `pynaoqi-*.tar.gz` in `naoqi_pySketch`) are tracked by Git LFS (see `.gitattributes`). Before building, make sure the real binary archives are present in the working tree (e.g. `git lfs pull`). The committed pointers (~133 bytes) are not valid archives and `tar` extraction will fail.
+
 ## Creation of the naoqi_pySketch container
 
 Go into the naoqi_pySketch folder and execute the following command to create the image:
 
 ```bash
-docker buildx build --platform linux/arm64 -t pynaoqi .
+docker buildx build --platform linux/amd64 -t pynaoqi .
 ```
 
 Now we will proceed with the creation of the container enabling the work folder as a communication point between the host machine and the container with the command as shown below:

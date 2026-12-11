@@ -1,2 +1,6 @@
 # macOS metadata
 .DS_Store
+
+# Python bytecode
+*.pyc
+__pycache__/

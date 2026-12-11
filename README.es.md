@@ -2,6 +2,30 @@
 
 Gracias a este proyecto es posible operar el robot [NAO-V5](http://doc.aldebaran.com/2-1/family/robots/dimensions_robot.html) de Aldebaran mediante el framework Naoqi, que solo ejecuta comandos en Python 2.7. Este framework (obsoleto desde 2020 junto con su versión de Python) no es ejecutable en dispositivos nuevos, y menos aún en arquitecturas ARM. Gracias a estos dos contenedores Docker y al entorno de desarrollo basado en [SpecialK](https://gitlab.com/Tetsuo-tek/SpecialK.git)/[SkRobot](https://gitlab.com/Tetsuo-tek/SkRobot.git) se ha logrado recrear un Nao virtual que integra el SDK naoqi_amd64 y un entorno de desarrollo con Python 2.7 y pynaoqi. En las carpetas `naoqi_virtual` y `naoqi_pySketch` se proporcionan los Dockerfiles que emulan un sistema Linux con arquitectura amd64. Simplemente construye estos dos Dockerfiles para crear una imagen ejecutable que dé vida a dos contenedores separados. A continuación se explica paso a paso cómo crear ambos contenedores.
 
+## Descarga del repositorio y los binarios del SDK
+
+Los tarballs del SDK de NAOqi (~310 MB en total) están almacenados con [Git LFS](https://git-lfs.github.com/) y no vienen incluidos en el clon superficial. Antes de construir cualquier imagen, descárgalos:
+
+```bash
+# 1. Clona el repositorio
+git clone git@github.com:fjrodl/Docker-virtualNao-PyNaoqi.git
+cd Docker-virtualNao-PyNaoqi
+
+# 2. Descarga los objetos de Git LFS (tarballs reales del SDK)
+git lfs pull
+
+# 3. Verifica que los archivos son binarios reales (no punteros de texto)
+file naoqi_virtual/naoqi-amd64-2.1.4.13.tar.bz2 naoqi_pySketch/pynaoqi-python2.7-2.1.4.13-linux64.tar.gz
+```
+
+Resultado esperado de `file`:
+```
+naoqi_virtual/naoqi-amd64-2.1.4.13.tar.bz2: bzip2 compressed data, block size = 900k
+naoqi_pySketch/pynaoqi-python2.7-2.1.4.13-linux64.tar.gz: gzip compressed data, ...
+```
+
+Si `git lfs` no está instalado, instálalo primero ([instrucciones](https://git-lfs.github.com/)). Sin los binarios reales, la extracción con `tar` fallará durante el `docker build`.
+
 ## Creación del contenedor naoqi_virtual
 
 Entra en la carpeta naoqi_virtual y ejecuta el siguiente comando para crear la imagen:

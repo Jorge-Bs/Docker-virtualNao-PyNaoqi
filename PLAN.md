@@ -24,10 +24,12 @@
 ## Changes applied
 1. `naoqi_virtual/Dockerfile`: fixed apt sources (archive.debian.org for Debian buster), COPY boost libs into SDK lib dir, set LD_LIBRARY_PATH, CMD exec form.
 2. `naoqi_pySketch/Dockerfile`: fixed apt sources (archive.debian.org for Debian buster), apt-get instead of apt.
-3. `README.md`: platform arm64 → amd64; documented Git LFS requirement for SDK tarballs.
-4. `README.es.md`: new Spanish README (AGENTS.md requirement).
-5. `.gitignore`: added `.DS_Store`.
-6. Removed 3 `.DS_Store` files from git + working tree.
+3. `README.md`: landing page en espanol con ejemplo pub/sub (contador + latencia/jitter) y comandos de verificacion.
+4. `README.es.md`: copia en espanol consistente con README.md.
+5. `naoqi_pySketch/work/pubsub_latency.py`: ejemplo 2 de pub/sub para medicion de jitter (contador incremental + intervalos de llegada).
+6. `naoqi_pySketch/work/pubsub_publisher.py` / `pubsub_subscriber.py` / `nao_memory_callback.py`: ejemplo 1 de pub/sub (contador en ALMemory).
+7. `.gitignore`: added `.DS_Store`, `*.pyc`, `__pycache__/`.
+8. Removed 3 `.DS_Store` files from git + working tree.
 7. `PLAN.md`: updated with build/smoke evidence.
 
 ## Verification status
@@ -36,6 +38,11 @@
 - L2 Image built with logs: yes, both images built successfully (exit 0).
 - L3 Smoke test passed: yes, both images verified.
 - L4 Native functional examples: N/A (would require physical NAO robot on port 9559; no hardware actuation by default per AGENTS.md).
+
+## Example 2 evidence (latency/jitter)
+- `pubsub_latency.py sub`: conectado a ALMemory, suscrito a `example/latency/seq`, mide intervalos de llegada (~500 ms esperado) y jitter.
+- `pubsub_latency.py pub`: publica contador incremental cada 0.5 s. Verificado con 16 muestras, intervalos de llegada entre 497-514 ms, jitter medible.
+- Nota: ALMemory en NAOqi 2.1 trunca enteros a 32 bits; el ejemplo usa contador incremental (no timestamps de 64 bits) para ser robusto.
 
 ## Remaining notes
 - Only benign buildx warnings remain: `FromPlatformFlagConstDisallowed` (constant platform in FROM), `UndefinedVar` on `$PYTHONPATH`/`$LD_LIBRARY_PATH` in naoqi_pySketch (expand to empty, paths still set correctly), `JSONArgsRecommended` on CMD bash. None fail the build.

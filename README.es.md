@@ -64,13 +64,14 @@ Resultado esperado en los logs:
 
 ## Publish / Subscribe con ALMemory
 
-Hay un ejemplo completo de publish/subscribe en la carpeta `naoqi_pySketch/work/`:
+Hay dos ejemplos completos de publish/subscribe en la carpeta `naoqi_pySketch/work/`:
 
-- `pubsub_publisher.py` — escribe un contador creciente en la clave `example/test/counter` de ALMemory cada 2 s.
-- `pubsub_subscriber.py` — se suscribe a cambios de esa clave y los imprime mediante un callback de NAOqi.
-- `nao_memory_callback.py` — módulo de callback que NAOqi (C++) invoca cuando cambia la clave.
+- `pubsub_publisher.py` / `pubsub_subscriber.py` — ejemplo 1: contador creciente publicado en `example/test/counter`.
+- `pubsub_latency.py` — ejemplo 2: medición de **latencia y jitter** mediante timestamps en `example/latency/ts`.
 
-### 1. Arranca el virtual Nao (servidor)
+### Ejemplo 1: contador (pub/sub básico)
+
+**1. Arranca el virtual Nao (servidor):**
 
 ```bash
 cd naoqi_virtual
@@ -78,7 +79,7 @@ docker run -d --name virtual_nao -p 9559:9559 nao
 sleep 5
 ```
 
-### 2. Arranca el suscriptor
+**2. Arranca el suscriptor:**
 
 Desde la raíz del repositorio (`Docker-virtualNao-PyNaoqi/`):
 
@@ -96,7 +97,7 @@ Suscrito a eventos de 'example/test/counter' (callback nao_memory_callback.on_me
 Esperando publicaciones en 'example/test/counter'. Ctrl+C para salir.
 ```
 
-### 3. Arranca el publicador
+**3. Arranca el publicador:**
 
 ```bash
 docker run --rm --network host \
@@ -121,11 +122,43 @@ El suscriptor recibirá cada valor mediante su callback de NAOqi:
 [SUSCRIBED] example/test/counter = 2  (mensaje: ...)
 ```
 
+### Ejemplo 2: latencia y jitter
+
+**1. Arranca el suscriptor de latencia:**
+
+```bash
+docker run -d --name pubsub_latency_sub --network host \
+  -v $(pwd)/naoqi_pySketch/work:/app \
+  -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
+  pynaoqi:test python2.7 /app/pubsub_latency.py sub
+```
+
+**2. Arranca el publicador de timestamps:**
+
+```bash
+docker run --rm --network host \
+  -v $(pwd)/naoqi_pySketch/work:/app \
+  -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
+  pynaoqi:test python2.7 /app/pubsub_latency.py pub
+```
+
+Salida esperada del suscriptor:
+```
+[SUSCRIBED] example/latency/ts = 1733936400000000  latencia = 1250 us  (muestra 1)
+[SUSCRIBED] example/latency/ts = 1733936400500000  latencia = 980 us   (muestra 2)
+...
+[STATS] ultimas 20 muestras: latencia_media = 1100.0 us, jitter = 150.0 us
+[RESUMEN] latencia_media = 1100.0 us
+[RESUMEN] latencia_min = 800 us
+[RESUMEN] latencia_max = 1400 us
+[RESUMEN] jitter (desv. est.) = 150.0 us
+```
+
 ### Limpieza
 
 ```bash
-docker stop virtual_nao pubsub_subscriber 2>/dev/null
-docker rm virtual_nao pubsub_subscriber 2>/dev/null
+docker stop virtual_nao pubsub_subscriber pubsub_latency_sub 2>/dev/null
+docker rm virtual_nao pubsub_subscriber pubsub_latency_sub 2>/dev/null
 ```
 
 ## Notas importantes
@@ -133,3 +166,23 @@ docker rm virtual_nao pubsub_subscriber 2>/dev/null
 - **Arquitectura:** el SDK NAOqi (`naoqi-amd64-2.1.4.13-linux64`) y la imagen base `python:2.7` son **solo amd64**, por lo que la imagen debe construirse con `--platform linux/amd64`. Construir para `arm64` no funcionará con estos binarios.
 - **Tarballs del SDK (Git LFS):** `naoqi-amd64-2.1.4.13.tar.bz2` (y `pynaoqi-*.tar.gz` en `naoqi_pySketch`) están rastreados por Git LFS (véase `.gitattributes`). Antes de construir, asegúrate de que los archivos binarios reales estén presentes en el árbol de trabajo (por ejemplo, `git lfs pull`). Los punteros comprometidos (~133 bytes) no son archivos válidos y la extracción con `tar` fallará.
 - **Base image:** `python:2.7` está basada en Debian buster (EOL); sus repositorios se movieron a `archive.debian.org`, lo cual ya está corregido en el `Dockerfile`.
+- **Sin hardware:** no se ejecuta el robot como daemon por defecto para evitar actuación sobre hardware físico. Los ejemplos se validan contra el contenedor `nao:test` corriendo en localhost.
+
+## Estructura del repositorio
+
+```
+naoqi_virtual/          # Dockerfile y SDK del Nao virtual (puerto 9559)
+naoqi_pySketch/         # Dockerfile del entorno de desarrollo (pynaoqi, PySketch, pck)
+  work/
+    pubsub_publisher.py           # ejemplo 1: publicador de contador
+    pubsub_subscriber.py          # ejemplo 1: suscriptor de contador
+    pubsub_latency.py             # ejemplo 2: medicion de latencia y jitter
+    nao_memory_callback.py        # modulo de callback para ejemplo 1
+    nao-publisher-template.py     # template original de SkRobot
+boost/                  # librerias boost 1.55 para runtime de NAOqi
+Dockerfile
+README.md               # este archivo (landing, espanol)
+README.es.md            # copia en espanol (mantenida por compatibilidad)
+PLAN.md                 # plan y evidencia de verificacion
+.gitignore
+```

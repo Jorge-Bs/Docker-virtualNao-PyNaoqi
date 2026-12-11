@@ -1,10 +1,10 @@
 # Docker_Nao_Robot
 
-Thanks to this project it will be possible to perfectly operate the [NAO-V5](http://doc.aldebaran.com/2-1/family/robots/dimensions_robot.html) robot from [Aldebaran], which, thanks to the Naoqi framework, can only execute commands in python2.7. This framework, deprecated in 2020 along with its python version, is not executable on new devices, even more so on devices using ARM architecture. Thanks to the creation of these two Docker containers and the development environment based on [SpecialK](https://gitlab.com/Tetsuo-tek/SpecialK.git)/[SkRobot](https://gitlab.com/Tetsuo-tek/SkRobot.git) we have managed not only to recreate a virtual Nao that perfectly integrates the SDK_naoqi_amd64 but also a development environment containing Python2.7 and pynaoqi. In the two folders naoqi_pySketch and naoqi_virtual, Docker files have been provided that emulate a Linux system with amd64 architecture. Simply build these two docker files to create a docker image that can be executed, giving life to two separate containers. Now step by step we will guide you in the creation of these two containers.
+Gracias a este proyecto es posible operar el robot [NAO-V5](http://doc.aldebaran.com/2-1/family/robots/dimensions_robot.html) de Aldebaran mediante el framework Naoqi, que solo ejecuta comandos en Python 2.7. Este framework (obsoleto desde 2020 junto con su versión de Python) no es ejecutable en dispositivos nuevos, y menos aún en arquitecturas ARM. Gracias a estos dos contenedores Docker y al entorno de desarrollo basado en [SpecialK](https://gitlab.com/Tetsuo-tek/SpecialK.git)/[SkRobot](https://gitlab.com/Tetsuo-tek/SkRobot.git) se ha logrado recrear un Nao virtual que integra el SDK naoqi_amd64 y un entorno de desarrollo con Python 2.7 y pynaoqi. En las carpetas `naoqi_virtual` y `naoqi_pySketch` se proporcionan los Dockerfiles que emulan un sistema Linux con arquitectura amd64. Simplemente construye estos dos Dockerfiles para crear una imagen ejecutable que dé vida a dos contenedores separados. A continuación se explica paso a paso cómo crear ambos contenedores.
 
-## Creation of the naoqi_virtual container
+## Creación del contenedor naoqi_virtual
 
-Go into the naoqi_virtual folder and execute the following command to create the image:
+Entra en la carpeta naoqi_virtual y ejecuta el siguiente comando para crear la imagen:
 
 ```bash
 cd naoqi_virtual
@@ -12,54 +12,76 @@ cd naoqi_virtual
 docker buildx build --platform linux/amd64 -t nao .
 ```
 
-Once the image is created, we must execute the command to create the container exposing port 9559 on which the Nao is listening, by running this command:
+Una vez creada la imagen, ejecuta el comando para crear el contenedor exponiendo el puerto 9559 en el que escucha el Nao:
 
 ```bash
 docker run -it --name virtual_nao -p 9559:9559 nao
 ```
 
-Once this command is executed, our container will be started and our virtual Nao will be automatically executed.
+Al ejecutar este comando, el contenedor se iniciará y se ejecutará automáticamente el Nao virtual.
 
-> **Note on architecture:** the NAOqi SDK (`naoqi-amd64-2.1.4.13-linux64`) and the `python:2.7` base image are **amd64-only**, so the image must be built for `--platform linux/amd64`. Building for `arm64` will not work with these binaries.
+## Creación del contenedor naoqi_pySketch
 
-> **Note on the SDK tarballs:** `naoqi-amd64-2.1.4.13.tar.bz2` (and `pynaoqi-*.tar.gz` in `naoqi_pySketch`) are tracked by Git LFS (see `.gitattributes`). Before building, make sure the real binary archives are present in the working tree (e.g. `git lfs pull`). The committed pointers (~133 bytes) are not valid archives and `tar` extraction will fail.
-
-## Creation of the naoqi_pySketch container
-
-Go into the naoqi_pySketch folder and execute the following command to create the image:
+Entra en la carpeta naoqi_pySketch y ejecuta el siguiente comando para crear la imagen:
 
 ```bash
 docker buildx build --platform linux/amd64 -t pynaoqi .
 ```
 
-Now we will proceed with the creation of the container enabling the work folder as a communication point between the host machine and the container with the command as shown below:
+Ahora procedemos a crear el contenedor habilitando la carpeta de trabajo como punto de comunicación entre la máquina anfitriona y el contenedor, con el comando que se muestra a continuación:
 
 ```bash
-docker run -it --name naoqi_pySketch -v /absolute_path/work:/app pynaoqi
+docker run -it --name naoqi_pySketch -v /ruta_absoluta/trabajo:/app pynaoqi
 ```
 
-At this point, if you have followed the steps properly, everything will be ready, so we just wish you a lot of fun.
+Si has seguido los pasos correctamente, todo estará listo, solo te deseamos mucha diversión.
 
-## Publish / Subscribe example with ALMemory
+## Comprobar que el virtual Nao funciona
 
-A complete publish/subscribe example is provided in `naoqi_pySketch/work/`:
+Desde la carpeta `naoqi_virtual`:
 
-- `pubsub_publisher.py` — writes a growing counter to ALMemory key `example/test/counter` every 2 s.
-- `pubsub_subscriber.py` — subscribes to changes of that key and prints them via a NAOqi callback.
-- `nao_memory_callback.py` — callback module invoked by NAOqi when the key changes.
+```bash
+# Arranca el Nao virtual en segundo plano
+docker run -d --name virtual_nao_check -p 9559:9559 nao
 
-### 1. Start the virtual Nao (server)
+# Espera unos segundos y verifica que ALMemory esté registrado
+sleep 5
+docker logs virtual_nao_check 2>&1 | grep -E "NAOqi version|ALMemory|ServiceDirectory listener"
+
+# Verifica que el puerto 9559 está abierto
+ss -tlnp | grep 9559
+
+# Detén y limpia el contenedor de prueba
+docker stop virtual_nao_check && docker rm virtual_nao_check
+```
+
+Resultado esperado en los logs:
+```
+[I] ... core.naoqi: ..::: starting NAOqi version 2.1.4 :::..
+[I] ... qimessaging.servicedirectory: ServiceDirectory listener created on tcp://0.0.0.0:9559
+[I] ... qimessaging.servicedirectory: Registered Service "ALMemory" (#4)
+```
+
+## Publish / Subscribe con ALMemory
+
+Hay dos ejemplos completos de publish/subscribe en la carpeta `naoqi_pySketch/work/`:
+
+- `pubsub_publisher.py` / `pubsub_subscriber.py` — ejemplo 1: contador creciente publicado en `example/test/counter`.
+- `pubsub_latency.py` — ejemplo 2: medición de **latencia y jitter** mediante timestamps en `example/latency/ts`.
+
+### Ejemplo 1: contador (pub/sub básico)
+
+**1. Arranca el virtual Nao (servidor):**
 
 ```bash
 cd naoqi_virtual
 docker run -d --name virtual_nao -p 9559:9559 nao
 sleep 5
-docker logs virtual_nao | grep ALMemory
 ```
 
-### 2. Start the subscriber
+**2. Arranca el suscriptor:**
 
-From the repository root (`Docker-virtualNao-PyNaoqi/`):
+Desde la raíz del repositorio (`Docker-virtualNao-PyNaoqi/`):
 
 ```bash
 docker run -d --name pubsub_subscriber --network host \
@@ -68,14 +90,14 @@ docker run -d --name pubsub_subscriber --network host \
   pynaoqi:test python2.7 /app/pubsub_subscriber.py
 ```
 
-Expected output (from `docker logs pubsub_subscriber`):
+Salida esperada (`docker logs pubsub_subscriber`):
 ```
 Conectado a ALMemory en 127.0.0.1:9559
 Suscrito a eventos de 'example/test/counter' (callback nao_memory_callback.on_memory_changed)
 Esperando publicaciones en 'example/test/counter'. Ctrl+C para salir.
 ```
 
-### 3. Start the publisher
+**3. Arranca el publicador:**
 
 ```bash
 docker run --rm --network host \
@@ -84,7 +106,7 @@ docker run --rm --network host \
   pynaoqi:test python2.7 /app/pubsub_publisher.py
 ```
 
-Expected output:
+Salida esperada:
 ```
 Conectado a ALMemory en 127.0.0.1:9559
 Publicando en 'example/test/counter' cada 2.0 s. Ctrl+C para salir.
@@ -94,15 +116,73 @@ Publicando en 'example/test/counter' cada 2.0 s. Ctrl+C para salir.
 ...
 ```
 
-The subscriber will print each received value via its NAOqi callback:
+El suscriptor recibirá cada valor mediante su callback de NAOqi:
 ```
 [SUSCRIBED] example/test/counter = 1  (mensaje: ...)
 [SUSCRIBED] example/test/counter = 2  (mensaje: ...)
 ```
 
-### Cleanup
+### Ejemplo 2: latencia y jitter
+
+**1. Arranca el suscriptor de latencia:**
 
 ```bash
-docker stop virtual_nao pubsub_subscriber 2>/dev/null
-docker rm virtual_nao pubsub_subscriber 2>/dev/null
+docker run -d --name pubsub_latency_sub --network host \
+  -v $(pwd)/naoqi_pySketch/work:/app \
+  -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
+  pynaoqi:test python2.7 /app/pubsub_latency.py sub
+```
+
+**2. Arranca el publicador de timestamps:**
+
+```bash
+docker run --rm --network host \
+  -v $(pwd)/naoqi_pySketch/work:/app \
+  -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
+  pynaoqi:test python2.7 /app/pubsub_latency.py pub
+```
+
+Salida esperada del suscriptor:
+```
+[SUSCRIBED] example/latency/ts = 1733936400000000  latencia = 1250 us  (muestra 1)
+[SUSCRIBED] example/latency/ts = 1733936400500000  latencia = 980 us   (muestra 2)
+...
+[STATS] ultimas 20 muestras: latencia_media = 1100.0 us, jitter = 150.0 us
+[RESUMEN] latencia_media = 1100.0 us
+[RESUMEN] latencia_min = 800 us
+[RESUMEN] latencia_max = 1400 us
+[RESUMEN] jitter (desv. est.) = 150.0 us
+```
+
+### Limpieza
+
+```bash
+docker stop virtual_nao pubsub_subscriber pubsub_latency_sub 2>/dev/null
+docker rm virtual_nao pubsub_subscriber pubsub_latency_sub 2>/dev/null
+```
+
+## Notas importantes
+
+- **Arquitectura:** el SDK NAOqi (`naoqi-amd64-2.1.4.13-linux64`) y la imagen base `python:2.7` son **solo amd64**, por lo que la imagen debe construirse con `--platform linux/amd64`. Construir para `arm64` no funcionará con estos binarios.
+- **Tarballs del SDK (Git LFS):** `naoqi-amd64-2.1.4.13.tar.bz2` (y `pynaoqi-*.tar.gz` en `naoqi_pySketch`) están rastreados por Git LFS (véase `.gitattributes`). Antes de construir, asegúrate de que los archivos binarios reales estén presentes en el árbol de trabajo (por ejemplo, `git lfs pull`). Los punteros comprometidos (~133 bytes) no son archivos válidos y la extracción con `tar` fallará.
+- **Base image:** `python:2.7` está basada en Debian buster (EOL); sus repositorios se movieron a `archive.debian.org`, lo cual ya está corregido en el `Dockerfile`.
+- **Sin hardware:** no se ejecuta el robot como daemon por defecto para evitar actuación sobre hardware físico. Los ejemplos se validan contra el contenedor `nao:test` corriendo en localhost.
+
+## Estructura del repositorio
+
+```
+naoqi_virtual/          # Dockerfile y SDK del Nao virtual (puerto 9559)
+naoqi_pySketch/         # Dockerfile del entorno de desarrollo (pynaoqi, PySketch, pck)
+  work/
+    pubsub_publisher.py           # ejemplo 1: publicador de contador
+    pubsub_subscriber.py          # ejemplo 1: suscriptor de contador
+    pubsub_latency.py             # ejemplo 2: medicion de latencia y jitter
+    nao_memory_callback.py        # modulo de callback para ejemplo 1
+    nao-publisher-template.py     # template original de SkRobot
+boost/                  # librerias boost 1.55 para runtime de NAOqi
+Dockerfile
+README.md               # este archivo (landing, espanol)
+README.es.md            # copia en espanol (mantenida por compatibilidad)
+PLAN.md                 # plan y evidencia de verificacion
+.gitignore
 ```

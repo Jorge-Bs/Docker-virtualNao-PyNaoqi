@@ -88,13 +88,15 @@ Resultado esperado en los logs:
 
 ## Publish / Subscribe con ALMemory
 
-Hay tres ejemplos completos de publish/subscribe en la carpeta `naoqi_pySketch/work/`:
+Hay cinco ejemplos completos de publish/subscribe en la carpeta `naoqi_pySketch/work/`:
 
-- `pubsub_publisher.py` / `pubsub_subscriber.py` — ejemplo 1: contador creciente publicado en `example/test/counter`.
-- `pubsub_latency.py` — ejemplo 2: medición de **latencia y jitter** mediante timestamps en `example/latency/ts`.
-- `subscribe_event.py` (+ `nao_subscribe_event_callback.py`) — ejemplo 3: **subscribeToEvent**, suscripcion a eventos de ALMemory en `example/subscribe_event/demo`.
+- [![Ejemplo 1](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-1-pubsub.yml/badge.svg?branch=main)](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-1-pubsub.yml) `pubsub_publisher.py` / `pubsub_subscriber.py` — ejemplo 1: contador creciente publicado en `example/test/counter`.
+- [![Ejemplo 2](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-2-latency.yml/badge.svg?branch=main)](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-2-latency.yml) `pubsub_latency.py` — ejemplo 2: medición de **latencia y jitter** mediante timestamps en `example/latency/ts`.
+- [![Ejemplo 3](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-3-subscribe-event.yml/badge.svg?branch=main)](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-3-subscribe-event.yml) `subscribe_event.py` (+ `nao_subscribe_event_callback.py`) — ejemplo 3: **subscribeToEvent**, suscripcion a eventos de ALMemory en `example/subscribe_event/demo`.
+- [![Ejemplo 4](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-4-albroker.yml/badge.svg?branch=main)](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-4-albroker.yml) `nao_broker_demo.py` (+ `nao_broker_module.py`) — ejemplo 4: **ALBroker**, modulos Python como servicios remotos.
+- [![Ejemplo 5](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-5-multithread.yml/badge.svg?branch=main)](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-5-multithread.yml) `nao_multiprocessing_demo.py` — ejemplo 5: **multihilo / multiproceso** con ALMemory (ROS 2 vs NAOqi).
 
-### Ejemplo 1: contador (pub/sub básico)
+### [![Ejemplo 1](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-1-pubsub.yml/badge.svg?branch=main)](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-1-pubsub.yml) Ejemplo 1: contador (pub/sub básico)
 
 **1. Arranca el virtual Nao (servidor):**
 
@@ -168,7 +170,7 @@ sequenceDiagram
     S->>A: unsubscribeToEvent(clave, modulo)  (Ctrl+C)
 ```
 
-### Ejemplo 2: latencia y jitter
+### [![Ejemplo 2](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-2-latency.yml/badge.svg?branch=main)](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-2-latency.yml) Ejemplo 2: latencia y jitter
 
 **1. Arranca el suscriptor de latencia:**
 
@@ -200,7 +202,7 @@ Salida esperada del suscriptor:
 [RESUMEN] jitter (desv. est.) = 150.0 us
 ```
 
-### Ejemplo 4: ALBroker (modulos Python como servicios remotos)
+### [![Ejemplo 4](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-4-albroker.yml/badge.svg?branch=main)](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-4-albroker.yml) Ejemplo 4: ALBroker (modulos Python como servicios remotos)
 
 **Enunciado del ejercicio:**
 
@@ -367,7 +369,7 @@ graph TD
 
 ---
 
-### Ejemplo 5: multihilo con ALMemory
+### [![Ejemplo 5](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-5-multithread.yml/badge.svg?branch=main)](https://github.com/fjrodl/Docker-virtualNao-PyNaoqi/actions/workflows/ci-example-5-multithread.yml) Ejemplo 5: multihilo con ALMemory
 
 `nao_multiprocessing_demo.py` combina publicador, suscriptor y worker:
 

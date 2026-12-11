@@ -1,0 +1,57 @@
+name: CI - Ejemplo 3: subscribeToEvent
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repositorio (con Git LFS)
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Construir imagen nao:test (naoqi_virtual)
+        working-directory: ./naoqi_virtual
+        run: |
+          docker buildx build --platform linux/amd64 -t nao:test --load .
+
+      - name: Construir imagen pynaoqi:test (naoqi_pySketch)
+        working-directory: ./naoqi_pySketch
+        run: |
+          docker buildx build --platform linux/amd64 -t pynaoqi:test --load .
+
+      - name: Arrancar Nao virtual (puerto 9559)
+        run: |
+          docker run -d --name virtual_nao -p 9559:9559 nao:test
+          sleep 8
+
+      - name: Ejecutar suscriptor subscribe_event (ejemplo 3)
+        run: |
+          docker run -d --name subscribe_event_sub --network host \
+            -v $(pwd)/naoqi_pySketch/work:/app \
+            -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
+            pynaoqi:test python2.7 /app/subscribe_event.py
+          sleep 8
+
+      - name: Verificar logs del suscriptor subscribe_event
+        run: |
+          docker logs subscribe_event_sub 2>&1 | tee /tmp/subscribe_event.log
+          grep -q "Suscrito a eventos de 'example/subscribe_event/demo'" /tmp/subscribe_event.log
+          grep -q "\[EVENTO\]" /tmp/subscribe_event.log
+          grep -q "\[PUBLISHED\]" /tmp/subscribe_event.log
+          echo "::set-output name=verified::true"
+
+      - name: Limpiar contenedores
+        if: always()
+        run: |
+          docker stop virtual_nao subscribe_event_sub 2>/dev/null || true
+          docker rm virtual_nao subscribe_event_sub 2>/dev/null || true

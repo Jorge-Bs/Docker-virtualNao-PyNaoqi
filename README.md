@@ -432,3 +432,10 @@ Artificial (MU-Robotica e Inteligencia Artificial)** de la
 Los ejemplos cubren publish/subscribe con ALMemory, suscripción a eventos
 (`subscribeToEvent`), ALBroker con módulos Python remotos y modelos de
 concurrencia (multihilo con locks y colas), comparados con ROS 2.
+
+<p align="center">
+  <a href="https://www.unileon.es/universidad/identidad-visual-corporativa">
+    <img src="https://www.unileon.es/ficheros/informacion_general/id_visual_corporativa/logotipos_2023/png/logotipo-universidad-de-leon-01.png"
+         alt="Logo de la Universidad de León" width="260">
+  </a>
+</p>

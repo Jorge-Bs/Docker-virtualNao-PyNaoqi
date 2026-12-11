@@ -200,7 +200,34 @@ Salida esperada del suscriptor:
 [RESUMEN] jitter (desv. est.) = 150.0 us
 ```
 
-### Ejemplo 3: ALBroker (modulos Python como servicios remotos)
+### Ejemplo 4: ALBroker (modulos Python como servicios remotos)
+
+**Enunciado del ejercicio:**
+
+El objetivo es comprender cómo NAOqi expone funcionalidad como servicios remotos
+mediante `ALBroker`. El alumno debe:
+
+1. Crear un módulo Python que herede de `ALModule` (`nao_broker_module.py`) con
+   al menos dos métodos públicos invocables de forma remota, por ejemplo:
+     - `saludar(nombre) -> str`: devuelve un saludo personalizado.
+     - `sumar(a, b) -> int`: devuelve la suma de dos enteros.
+2. Levantar un `ALBroker` en el puerto `55555` conectado al NAO virtual
+   (`127.0.0.1:9559`) y registrar el módulo con un nombre, p. ej.
+   `ModuloSaludo`.
+3. Desde un cliente separado, conectarse al módulo remoto mediante
+   `ALProxy("ModuloSaludo", "127.0.0.1", 55555)` y llamar a `saludar()` y
+   `sumar()`, comprobando que las llamadas se resuelven a través del broker.
+4. Publicar un valor en `ALMemory` desde el cliente para disparar un evento que
+   el módulo reciba mediante su callback de evento (`onSaludoDisparado`),
+   verificando que la comunicación bidireccional funciona.
+
+**Conceptos clave:**
+- `ALBroker` es el punto de entrada que registra módulos Python
+  (`ALModule`) en el servicio directorio de NAOqi.
+- Los métodos públicos de un `ALModule` quedan expuestos como servicios remotos.
+- Otros proxies pueden invocarlos con `ALProxy(nombre_modulo, ip, puerto_broker)`.
+- El broker escucha en un puerto propio (`55555`) y se conecta al NAO en el
+  puerto `9559`.
 
 **1. Arranca el broker (registra el modulo en NAOqi):**
 

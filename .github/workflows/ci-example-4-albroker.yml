@@ -40,7 +40,20 @@ jobs:
             -v "$(pwd)/naoqi_pySketch/work:/app" \
             -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
             pynaoqi:test python2.7 /app/nao_broker_demo.py broker
-          sleep 4
+
+      - name: Esperar a que el broker escuche en el puerto 55555
+        run: |
+          for i in $(seq 1 30); do
+            if (echo > /dev/tcp/127.0.0.1/55555) 2>/dev/null; then
+              echo "Puerto 55555 disponible tras ${i} intentos"
+              exit 0
+            fi
+            echo "Esperando al broker... intento ${i}/30"
+            sleep 2
+          done
+          echo "ERROR: el broker no estuvo disponible en el puerto 55555"
+          docker logs nao_broker 2>&1 | tail -20 || true
+          exit 1
 
       - name: Ejecutar cliente ALBroker
         run: |

@@ -1,4 +1,4 @@
-name: "name: CI - Ejemplo 3: subscribeToEvent"
+name: "CI - Ejemplo 3: subscribeToEvent"
 
 on:
   push:
@@ -29,9 +29,9 @@ jobs:
         run: |
           docker buildx build --platform linux/amd64 -t pynaoqi:test --load .
 
-      - name: Arrancar Nao virtual (puerto 9559)
+      - name: Arrancar Nao virtual (puerto 9559, red host)
         run: |
-          docker run -d --name virtual_nao -p 9559:9559 nao:test
+          docker run -d --name virtual_nao --network host nao:test
           sleep 8
 
       - name: Ejecutar suscriptor subscribe_event (ejemplo 3)

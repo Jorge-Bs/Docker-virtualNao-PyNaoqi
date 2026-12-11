@@ -1,4 +1,4 @@
-name: "name: CI - Ejemplo 5: multihilo con ALMemory"
+name: "CI - Ejemplo 5: multihilo con ALMemory"
 
 on:
   push:
@@ -29,17 +29,10 @@ jobs:
         run: |
           docker buildx build --platform linux/amd64 -t pynaoqi:test --load .
 
-      - name: Arrancar Nao virtual (puerto 9559)
+      - name: Arrancar Nao virtual (puerto 9559, red host)
         run: |
-          docker run -d --name virtual_nao -p 9559:9559 nao:test
+          docker run -d --name virtual_nao --network host nao:test
           sleep 8
-
-      - name: Ejecutar ejemplo multihilo por 10 segundos
-        run: |
-          docker run --rm --network host \
-            -v "$(pwd)/naoqi_pySketch/work:/app" \
-            -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
-            pynaoqi:test timeout 10 python2.7 /app/nao_multiprocessing_demo.py || true
 
       - name: Ejecutar y verificar ejemplo multihilo
         run: |

@@ -1,7 +1,10 @@
 #podman build -t SkRobot -f skrobot.dockerfile .
 FROM --platform=linux/amd64 python:2.7
 
-RUN apt update && apt install -y nano
+# python:2.7 is based on Debian buster (EOL); its repos moved to archive.debian.org
+RUN echo "deb http://archive.debian.org/debian buster main contrib non-free" > /etc/apt/sources.list && \
+	echo "deb http://archive.debian.org/debian-security buster/updates main contrib non-free" >> /etc/apt/sources.list && \
+	apt-get update && apt-get install -y nano
 
 
 RUN pip install numpy paramiko

@@ -244,6 +244,128 @@ Y en los logs del broker se ve el modulo invocado y el evento recibido:
 [EVENTO-BROKER] clave='example/broker/saludo' valor='evento desde ALBroker' mensaje=''
 ```
 
+## Multihilo / Multiproceso en NAOqi (ROS 2 vs NAOqi)
+
+NAOqi y ROS 2 gestionan la concurrencia de forma distinta. ROS 2 se basa en
+DDS + executores (single/multi-threaded) con callback groups; NAOqi se basa
+en el framework qi, ALBroker y ALMemory, donde los callbacks de eventos
+disparan en hilos propios del framework.
+
+### Figura 1: Multiproceso / multihilo en ROS 2
+
+```mermaid
+graph TD
+    subgraph Nodo A
+        subgraph Callback Group A1 [Mutuamente excluyente]
+            cbA1[Callback timer]
+            cbA2[Callback suscriptor]
+        end
+    end
+    subgraph Nodo B
+        subgraph Callback Group B1 [Reentrante]
+            cbB1[Callback servicio]
+            cbB2[Callback suscriptor]
+        end
+    end
+    Executor[Executor MultiThreaded<br/>pool de hilos]
+    DDS[(DDS Middleware<br/>hilos de red)]
+
+    Nodo A --> Executor
+    Nodo B --> Executor
+    DDS --> Nodo A
+    DDS --> Nodo B
+    Executor -.-> cbA1
+    Executor -.-> cbA2
+    Executor -.-> cbB1
+    Executor -.-> cbB2
+
+    style Executor fill:#f9f,stroke:#333
+    style DDS fill:#bbf,stroke:#333
+```
+
+**Puntos clave ROS 2:**
+- Cada `Nodo` puede tener uno o más `CallbackGroup`.
+- Un `Executor` (SingleThreaded o MultiThreaded) ejecuta los callbacks desde
+  su pool de hilos.
+- Los grupos **mutuamente excluyentes** no ejecutan dos callbacks del mismo
+  grupo a la vez; los **reentrantes** sí permiten concurrencia.
+- DDS mantiene hilos de red propios que entregan los mensajes al executor.
+
+---
+
+### Figura 2: Multihilo en NAOqi
+
+```mermaid
+graph TD
+    subgraph NAOqi Framework [qi / ALBroker]
+        subgraph ALBroker [Broker en puerto 55555]
+            Modulo[ModuloSaludo ALModule<br/>metodos remotos expuestos]
+        end
+        subgraph ALMemory [ServiceDirectory + ALMemory :9559]
+            Evento[Evento example/multithread/contador]
+        end
+        HiloN[Hilo NAOqi 1<br/>callback on_event_changed]
+        HiloN2[Hilo NAOqi 2<br/>callback on_event_changed]
+    end
+    subgraph Contenedor pynaoqi [Python 2.7 + GIL]
+        HiloPub[Hilo publicador<br/>insertData cada 1 s]
+        HiloWorker[Hilo worker Python<br/>procesa cola + lock]
+        Cola[(Queue.Queue<br/>cola thread-safe)]
+    end
+
+    HiloPub --> ALMemory
+    ALMemory --> Evento
+    Evento -.-> HiloN
+    Evento -.-> HiloN2
+    HiloN --> Cola
+    HiloN2 --> Cola
+    Cola --> HiloWorker
+    Modulo -.-> ALBroker
+    ALBroker -.-> ALMemory
+
+    style NAOqi Framework fill:#f9f,stroke:#333
+    style Contenedor pynaoqi fill:#bbf,stroke:#333
+    style Cola fill:#bfb,stroke:#333
+```
+
+**Puntos clave NAOqi:**
+- `ALBroker` es el punto de entrada que registra módulos Python
+  (`ALModule`) en el servicio directorio de NAOqi.
+- Los callbacks de `ALMemory` (via `subscribeToEvent`) se invocan desde
+  **hilos internos de NAOqi**, no desde el hilo principal de Python.
+- Python 2.7 tiene un **GIL**, por lo que el estado compartido entre el
+  callback (hilo NAOqi) y el hilo worker debe protegerse con un `Lock`.
+- Lo recomendable es que el callback solo encole el evento y que un hilo
+  worker de Python lo procese, evitando trabajo pesado dentro del callback.
+
+---
+
+### Ejemplo 5: multihilo con ALMemory
+
+`nao_multiprocessing_demo.py` combina publicador, suscriptor y worker:
+
+```bash
+docker run --rm --network host \
+  -v $(pwd)/naoqi_pySketch/work:/app \
+  -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
+  pynaoqi:test python2.7 /app/nao_multiprocessing_demo.py
+```
+
+Salida esperada:
+```
+Conectado a ALMemory en 127.0.0.1:9559
+Suscrito a eventos de 'example/multithread/contador'.
+Multihilo NAOqi activo. Ctrl+C para salir.
+
+[PUBLISHER] example/multithread/contador = 1
+[WORKER] clave='example/multithread/contador' valor=1  (procesados=1, compartido=1)
+[PUBLISHER] example/multithread/contador = 2
+[WORKER] clave='example/multithread/contador' valor=2  (procesados=2, compartido=2)
+...
+Total eventos procesados: N
+Ejemplo multihilo detenido.
+```
+
 ### Limpieza
 
 ```bash
@@ -272,6 +394,7 @@ naoqi_pySketch/         # Dockerfile del entorno de desarrollo (pynaoqi, PySketc
     nao_subscribe_event_callback.py  # modulo de callback para ejemplo 3
     nao_broker_demo.py            # ejemplo 4: ALBroker (broker + cliente)
     nao_broker_module.py          # modulo ALModule para ejemplo 4
+    nao_multiprocessing_demo.py   # ejemplo 5: multihilo con ALMemory
     nao-publisher-template.py     # template original de SkRobot
 boost/                  # librerias boost 1.55 para runtime de NAOqi
 Dockerfile

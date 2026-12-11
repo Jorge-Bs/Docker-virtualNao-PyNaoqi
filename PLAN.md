@@ -30,6 +30,7 @@
 6. `naoqi_pySketch/work/pubsub_publisher.py` / `pubsub_subscriber.py` / `nao_memory_callback.py`: ejemplo 1 de pub/sub (contador en ALMemory).
 7. `naoqi_pySketch/work/subscribe_event.py` + `nao_subscribe_event_callback.py`: ejemplo 3 de subscribeToEvent (suscripcion a eventos de ALMemory).
 8. `naoqi_pySketch/work/nao_broker_demo.py` + `nao_broker_module.py`: ejemplo 4 de ALBroker (modulo Python registrado como servicio remoto invocable por otros proxies).
+9. `naoqi_pySketch/work/nao_multiprocessing_demo.py`: ejemplo 5 de multihilo (publicador + callback en hilos NAOqi + worker con Lock y Queue).
 7. `.gitignore`: added `.DS_Store`, `*.pyc`, `__pycache__/`.
 8. Removed 3 `.DS_Store` files from git + working tree.
 7. `PLAN.md`: updated with build/smoke evidence.

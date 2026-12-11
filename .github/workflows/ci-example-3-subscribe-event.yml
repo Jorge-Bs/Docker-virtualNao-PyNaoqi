@@ -37,7 +37,7 @@ jobs:
       - name: Ejecutar suscriptor subscribe_event (ejemplo 3)
         run: |
           docker run -d --name subscribe_event_sub --network host \
-            -v $(pwd)/naoqi_pySketch/work:/app \
+            -v "$(pwd)/naoqi_pySketch/work:/app" \
             -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
             pynaoqi:test python2.7 /app/subscribe_event.py
           sleep 8
@@ -48,7 +48,6 @@ jobs:
           grep -q "Suscrito a eventos de 'example/subscribe_event/demo'" /tmp/subscribe_event.log
           grep -q "\[EVENTO\]" /tmp/subscribe_event.log
           grep -q "\[PUBLISHED\]" /tmp/subscribe_event.log
-          echo "::set-output name=verified::true"
 
       - name: Limpiar contenedores
         if: always()

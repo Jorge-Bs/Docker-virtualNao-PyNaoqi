@@ -37,21 +37,20 @@ jobs:
       - name: Ejecutar ejemplo multihilo por 10 segundos
         run: |
           docker run --rm --network host \
-            -v $(pwd)/naoqi_pySketch/work:/app \
+            -v "$(pwd)/naoqi_pySketch/work:/app" \
             -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
             pynaoqi:test timeout 10 python2.7 /app/nao_multiprocessing_demo.py || true
 
-      - name: Verificar logs del ejemplo multihilo
+      - name: Ejecutar y verificar ejemplo multihilo
         run: |
           docker run --rm --network host \
-            -v $(pwd)/naoqi_pySketch/work:/app \
+            -v "$(pwd)/naoqi_pySketch/work:/app" \
             -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
-            pynaoqi:test timeout 8 python2.7 /app/nao_multiprocessing_demo.py 2>&1 | tee /tmp/multithread.log || true
+            pynaoqi:test timeout 8 python2.7 /app/nao_multiprocessing_demo.py > /tmp/multithread.log 2>&1 || true
           grep -q "Conectado a ALMemory en 127.0.0.1:9559" /tmp/multithread.log
           grep -q "Suscrito a eventos de 'example/multithread/contador'" /tmp/multithread.log
           grep -q "\[PUBLISHER\] example/multithread/contador" /tmp/multithread.log
           grep -q "\[WORKER\]" /tmp/multithread.log
-          echo "::set-output name=verified::true"
 
       - name: Limpiar contenedores
         if: always()

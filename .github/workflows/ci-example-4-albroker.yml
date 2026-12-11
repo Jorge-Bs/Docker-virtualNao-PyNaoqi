@@ -37,7 +37,7 @@ jobs:
       - name: Arrancar broker ALBroker (ejemplo 4)
         run: |
           docker run -d --name nao_broker --network host \
-            -v $(pwd)/naoqi_pySketch/work:/app \
+            -v "$(pwd)/naoqi_pySketch/work:/app" \
             -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
             pynaoqi:test python2.7 /app/nao_broker_demo.py broker
           sleep 4
@@ -45,7 +45,7 @@ jobs:
       - name: Ejecutar cliente ALBroker
         run: |
           docker run --rm --network host \
-            -v $(pwd)/naoqi_pySketch/work:/app \
+            -v "$(pwd)/naoqi_pySketch/work:/app" \
             -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
             pynaoqi:test python2.7 /app/nao_broker_demo.py client
 
@@ -56,7 +56,6 @@ jobs:
           grep -q "Modulo 'ModuloSaludo' registrado en el broker." /tmp/broker.log
           grep -q "\[MODULO\] saludar('alumno') -> 'Hola, alumno!'" /tmp/broker.log
           grep -q "\[MODULO\] sumar(21, 21) -> 42" /tmp/broker.log
-          echo "::set-output name=verified::true"
 
       - name: Limpiar contenedores
         if: always()

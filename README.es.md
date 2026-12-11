@@ -380,6 +380,24 @@ docker rm virtual_nao pubsub_subscriber pubsub_latency_sub 2>/dev/null
 - **Base image:** `python:2.7` está basada en Debian buster (EOL); sus repositorios se movieron a `archive.debian.org`, lo cual ya está corregido en el `Dockerfile`.
 - **Sin hardware:** no se ejecuta el robot como daemon por defecto para evitar actuación sobre hardware físico. Los ejemplos se validan contra el contenedor `nao:test` corriendo en localhost.
 
+## Licencia y componentes de terceros
+
+El código propio de este repositorio (Dockerfiles, scripts de Python,
+ejemplos de publish/subscribe, `subscribeEvent`, `ALBroker`, multihilo y
+documentación) se distribuye bajo la [Licencia MIT](LICENSE).
+
+Este proyecto depende de componentes de terceros con condiciones propias:
+
+- **SDK NAOqi y pynaoqi** (Aldebaran / SoftBank Robotics): software
+  propietario distribuido únicamente en binario. Los tarballs se obtienen
+  mediante Git LFS y no son código abierto; su uso está sujeto a los términos
+  del fabricante. Este repositorio no los incluye ni los redistribuye como
+  fuente.
+- **`nao-publisher-template.py`**: template original de SkRobot /
+  SpecialK (Daniele Di Ottavio, Tetsuo-tek), distribuido bajo
+  **CC BY-NC-ND 4.0** (Atribución - No Comercial - Sin Obras Derivadas).
+  Se conserva únicamente como referencia; no se deriva código nuevo de él.
+
 ## Estructura del repositorio
 
 ```

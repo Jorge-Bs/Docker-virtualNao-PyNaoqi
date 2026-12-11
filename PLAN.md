@@ -31,6 +31,7 @@
 7. `naoqi_pySketch/work/subscribe_event.py` + `nao_subscribe_event_callback.py`: ejemplo 3 de subscribeToEvent (suscripcion a eventos de ALMemory).
 8. `naoqi_pySketch/work/nao_broker_demo.py` + `nao_broker_module.py`: ejemplo 4 de ALBroker (modulo Python registrado como servicio remoto invocable por otros proxies).
 9. `naoqi_pySketch/work/nao_multiprocessing_demo.py`: ejemplo 5 de multihilo (publicador + callback en hilos NAOqi + worker con Lock y Queue).
+10. `LICENSE`: licencia MIT para el código propio del repositorio, con aclaración de componentes de terceros (SDK NAOqi propietario de Aldebaran/SoftBank; `nao-publisher-template.py` de SkRobot/SpecialK bajo CC BY-NC-ND 4.0).
 7. `.gitignore`: added `.DS_Store`, `*.pyc`, `__pycache__/`.
 8. Removed 3 `.DS_Store` files from git + working tree.
 7. `PLAN.md`: updated with build/smoke evidence.

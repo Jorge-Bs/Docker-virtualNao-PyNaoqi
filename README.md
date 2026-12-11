@@ -39,3 +39,70 @@ docker run -it --name naoqi_pySketch -v /absolute_path/work:/app pynaoqi
 ```
 
 At this point, if you have followed the steps properly, everything will be ready, so we just wish you a lot of fun.
+
+## Publish / Subscribe example with ALMemory
+
+A complete publish/subscribe example is provided in `naoqi_pySketch/work/`:
+
+- `pubsub_publisher.py` — writes a growing counter to ALMemory key `example/test/counter` every 2 s.
+- `pubsub_subscriber.py` — subscribes to changes of that key and prints them via a NAOqi callback.
+- `nao_memory_callback.py` — callback module invoked by NAOqi when the key changes.
+
+### 1. Start the virtual Nao (server)
+
+```bash
+cd naoqi_virtual
+docker run -d --name virtual_nao -p 9559:9559 nao
+sleep 5
+docker logs virtual_nao | grep ALMemory
+```
+
+### 2. Start the subscriber
+
+From the repository root (`Docker-virtualNao-PyNaoqi/`):
+
+```bash
+docker run -d --name pubsub_subscriber --network host \
+  -v $(pwd)/naoqi_pySketch/work:/app \
+  -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
+  pynaoqi:test python2.7 /app/pubsub_subscriber.py
+```
+
+Expected output (from `docker logs pubsub_subscriber`):
+```
+Conectado a ALMemory en 127.0.0.1:9559
+Suscrito a eventos de 'example/test/counter' (callback nao_memory_callback.on_memory_changed)
+Esperando publicaciones en 'example/test/counter'. Ctrl+C para salir.
+```
+
+### 3. Start the publisher
+
+```bash
+docker run --rm --network host \
+  -v $(pwd)/naoqi_pySketch/work:/app \
+  -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
+  pynaoqi:test python2.7 /app/pubsub_publisher.py
+```
+
+Expected output:
+```
+Conectado a ALMemory en 127.0.0.1:9559
+Publicando en 'example/test/counter' cada 2.0 s. Ctrl+C para salir.
+
+[PUBLISHED] example/test/counter = 1
+[PUBLISHED] example/test/counter = 2
+...
+```
+
+The subscriber will print each received value via its NAOqi callback:
+```
+[SUSCRIBED] example/test/counter = 1  (mensaje: ...)
+[SUSCRIBED] example/test/counter = 2  (mensaje: ...)
+```
+
+### Cleanup
+
+```bash
+docker stop virtual_nao pubsub_subscriber 2>/dev/null
+docker rm virtual_nao pubsub_subscriber 2>/dev/null
+```

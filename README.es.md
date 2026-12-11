@@ -36,6 +36,98 @@ docker run -it --name naoqi_pySketch -v /ruta_absoluta/trabajo:/app pynaoqi
 
 Si has seguido los pasos correctamente, todo estará listo, solo te deseamos mucha diversión.
 
+## Comprobar que el virtual Nao funciona
+
+Desde la carpeta `naoqi_virtual`:
+
+```bash
+# Arranca el Nao virtual en segundo plano
+docker run -d --name virtual_nao_check -p 9559:9559 nao
+
+# Espera unos segundos y verifica que ALMemory esté registrado
+sleep 5
+docker logs virtual_nao_check 2>&1 | grep -E "NAOqi version|ALMemory|ServiceDirectory listener"
+
+# Verifica que el puerto 9559 está abierto
+ss -tlnp | grep 9559
+
+# Detén y limpia el contenedor de prueba
+docker stop virtual_nao_check && docker rm virtual_nao_check
+```
+
+Resultado esperado en los logs:
+```
+[I] ... core.naoqi: ..::: starting NAOqi version 2.1.4 :::..
+[I] ... qimessaging.servicedirectory: ServiceDirectory listener created on tcp://0.0.0.0:9559
+[I] ... qimessaging.servicedirectory: Registered Service "ALMemory" (#4)
+```
+
+## Publish / Subscribe con ALMemory
+
+Hay un ejemplo completo de publish/subscribe en la carpeta `naoqi_pySketch/work/`:
+
+- `pubsub_publisher.py` — escribe un contador creciente en la clave `example/test/counter` de ALMemory cada 2 s.
+- `pubsub_subscriber.py` — se suscribe a cambios de esa clave y los imprime mediante un callback de NAOqi.
+- `nao_memory_callback.py` — módulo de callback que NAOqi (C++) invoca cuando cambia la clave.
+
+### 1. Arranca el virtual Nao (servidor)
+
+```bash
+cd naoqi_virtual
+docker run -d --name virtual_nao -p 9559:9559 nao
+sleep 5
+```
+
+### 2. Arranca el suscriptor
+
+Desde la raíz del repositorio (`Docker-virtualNao-PyNaoqi/`):
+
+```bash
+docker run -d --name pubsub_subscriber --network host \
+  -v $(pwd)/naoqi_pySketch/work:/app \
+  -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
+  pynaoqi:test python2.7 /app/pubsub_subscriber.py
+```
+
+Salida esperada (`docker logs pubsub_subscriber`):
+```
+Conectado a ALMemory en 127.0.0.1:9559
+Suscrito a eventos de 'example/test/counter' (callback nao_memory_callback.on_memory_changed)
+Esperando publicaciones en 'example/test/counter'. Ctrl+C para salir.
+```
+
+### 3. Arranca el publicador
+
+```bash
+docker run --rm --network host \
+  -v $(pwd)/naoqi_pySketch/work:/app \
+  -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
+  pynaoqi:test python2.7 /app/pubsub_publisher.py
+```
+
+Salida esperada:
+```
+Conectado a ALMemory en 127.0.0.1:9559
+Publicando en 'example/test/counter' cada 2.0 s. Ctrl+C para salir.
+
+[PUBLISHED] example/test/counter = 1
+[PUBLISHED] example/test/counter = 2
+...
+```
+
+El suscriptor recibirá cada valor mediante su callback de NAOqi:
+```
+[SUSCRIBED] example/test/counter = 1  (mensaje: ...)
+[SUSCRIBED] example/test/counter = 2  (mensaje: ...)
+```
+
+### Limpieza
+
+```bash
+docker stop virtual_nao pubsub_subscriber 2>/dev/null
+docker rm virtual_nao pubsub_subscriber 2>/dev/null
+```
+
 ## Notas importantes
 
 - **Arquitectura:** el SDK NAOqi (`naoqi-amd64-2.1.4.13-linux64`) y la imagen base `python:2.7` son **solo amd64**, por lo que la imagen debe construirse con `--platform linux/amd64`. Construir para `arm64` no funcionará con estos binarios.

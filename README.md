@@ -207,30 +207,35 @@ Salida esperada del suscriptor:
 
 **Enunciado del ejercicio:**
 
-El objetivo es comprender cómo NAOqi expone funcionalidad como servicios remotos
-mediante `ALBroker`. El alumno debe:
+El objetivo es comprender cómo NAOqi expone funcionalidad como servicios remotos.
+En NAOqi 2.1 el registro de módulos Python como servicios remotos se realiza a
+través del servicio directorio de `qi` (el mecanismo vigente; `ALBroker` y
+`ALModule` se conservan por compatibilidad). El alumno debe:
 
-1. Crear un módulo Python que herede de `ALModule` (`nao_broker_module.py`) con
-   al menos dos métodos públicos invocables de forma remota, por ejemplo:
+1. Crear un módulo Python (`nao_broker_module.py`) con al menos dos métodos
+   públicos invocables de forma remota, por ejemplo:
      - `saludar(nombre) -> str`: devuelve un saludo personalizado.
      - `sumar(a, b) -> int`: devuelve la suma de dos enteros.
-2. Levantar un `ALBroker` en el puerto `55555` conectado al NAO virtual
-   (`127.0.0.1:9559`) y registrar el módulo con un nombre, p. ej.
-   `ModuloSaludo`.
-3. Desde un cliente separado, conectarse al módulo remoto mediante
-   `ALProxy("ModuloSaludo", "127.0.0.1", 55555)` y llamar a `saludar()` y
-   `sumar()`, comprobando que las llamadas se resuelven a través del broker.
-4. Publicar un valor en `ALMemory` desde el cliente para disparar un evento que
-   el módulo reciba mediante su callback de evento (`onSaludoDisparado`),
+2. Levantar un broker basado en `qi.Session` en el puerto `55555`
+   (`listenStandalone`) conectado al NAO virtual (`127.0.0.1:9559`) y registrar
+   el módulo con `registerService`, p. ej. `ModuloSaludo`.
+3. Desde un cliente separado, conectarse al servicio directorio del broker
+   (`qi.Session().connect("tcp://127.0.0.1:55555")`), obtener el servicio con
+   `session.service("ModuloSaludo")` y llamar a `saludar()` y `sumar()`.
+4. Publicar un valor en `ALMemory` desde el cliente (`raiseEvent`) para disparar
+   un evento que el módulo reciba mediante su callback (`onSaludoDisparado`),
    verificando que la comunicación bidireccional funciona.
 
 **Conceptos clave:**
-- `ALBroker` es el punto de entrada que registra módulos Python
-  (`ALModule`) en el servicio directorio de NAOqi.
-- Los métodos públicos de un `ALModule` quedan expuestos como servicios remotos.
-- Otros proxies pueden invocarlos con `ALProxy(nombre_modulo, ip, puerto_broker)`.
+- El servicio directorio de `qi` es el punto de entrada que registra el módulo
+  Python como servicio remoto (sucesor del `ALBroker` clásico).
+- Los métodos públicos del objeto Python quedan expuestos como métodos remotos.
+- Otros procesos pueden invocarlos conectándose al puerto del broker y usando
+  `session.service(nombre_modulo)`.
 - El broker escucha en un puerto propio (`55555`) y se conecta al NAO en el
   puerto `9559`.
+- En NAOqi 2.1 `insertData` no dispara eventos: para disparar un evento hay que
+  usar `raiseEvent`.
 
 **1. Arranca el broker (registra el modulo en NAOqi):**
 
@@ -243,7 +248,7 @@ docker run -d --name nao_broker --network host \
 
 Salida esperada:
 ```
-Broker 'MiBroker' escuchando en 0.0.0.0:55555, conectado a NAO 127.0.0.1:9559
+Broker escuchando en 0.0.0.0:55555, conectado a NAO 127.0.0.1:9559
 Modulo 'ModuloSaludo' registrado en el broker.
 Broker listo. Esperando llamadas de clientes. Ctrl+C para salir.
 ```
@@ -271,7 +276,7 @@ Y en los logs del broker se ve el modulo invocado y el evento recibido:
 ```
 [MODULO] saludar('alumno') -> 'Hola, alumno!'
 [MODULO] sumar(21, 21) -> 42
-[EVENTO-BROKER] clave='example/broker/saludo' valor='evento desde ALBroker' mensaje=''
+[EVENTO-BROKER] valor='evento desde ALBroker'
 ```
 
 ## Multihilo / Multiproceso en NAOqi (ROS 2 vs NAOqi)

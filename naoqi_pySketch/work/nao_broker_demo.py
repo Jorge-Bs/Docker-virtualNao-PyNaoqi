@@ -1,24 +1,25 @@
 #!/usr/bin/env python2.7
 # -*- coding: utf-8 -*-
 """
-Ejemplo NAOqi: ALBroker (registro de modulos Python como servicios remotos).
+Ejemplo NAOqi: registro de un modulo Python como servicio remoto.
 
-ALBroker permite crear un broker (conexion con el servicio directorio de
-NAOqi) y registrar modulos Python (herederos de ALModule) de modo que queden
-expuestos como servicios remotos. Otros proxies pueden:
-  - llamar a sus metodos directamente (ALProxy("ModuloSaludo", ip, puertoBroker))
-  - suscribirse a eventos que el modulo dispara en ALMemory
+En NAOqi 2.1 el servicio directorio de qi es el mecanismo vigente para
+exponer modulos Python como servicios remotos (ALBroker/ALModule siguen
+existiendo por compatibilidad, pero el registro y las llamadas remotas se
+realizan sobre qi). El ejemplo muestra:
 
-Flujo del ejemplo:
-  1. Modo broker: crea ALBroker("MiBroker", "0.0.0.0", 55555, "127.0.0.1", 9559)
-     y registra ModuloSaludo. Se queda a la espera de llamadas.
-  2. Modo client: se conecta a ALProxy("ModuloSaludo", "127.0.0.1", 55555),
-     llama saludar() y sumar(), y publica en ALMemory para disparar el evento.
+  - Modo broker: crea una ``qi.Session`` que escucha en el puerto 55555
+    (``listenStandalone``) y registra ``ModuloSaludo`` (``registerService``).
+    Ademas se conecta al NAO virtual (127.0.0.1:9559) y se suscribe al
+    evento "example/broker/saludo" para invocar el callback del modulo.
+  - Modo client: se conecta al servicio directorio del broker en el puerto
+    55555, obtiene el servicio ``ModuloSaludo`` y llama a sus metodos.
+    Finalmente publica un valor en ALMemory para disparar el evento.
 
 Concepto clave para el alumno:
-  - ALBroker es el mecanismo de NAOqi para que un modulo Python forme parte
-    del servicio directorio y sea invocable por otros servicios del Nao.
-  - El modulo debe heredar de ALModule y sus metodos publicos son remotos.
+  - Un servicio directorio de qi permite que un proceso Python exponga un
+    objeto como servicio remoto.
+  - Los metodos publicos del objeto quedan invocables desde otro proceso.
   - El broker escucha en un puerto propio (55555) y se conecta al Nao (9559).
 
 Ejecutar broker:
@@ -38,19 +39,17 @@ import time
 import signal
 
 try:
-    from naoqi import ALBroker, ALModule, ALProxy
+    import qi
+    from naoqi import ALProxy
 except ImportError as e:
-    print "ERROR: no se pudo importar naoqi: %s" % e
+    print "ERROR: no se pudo importar naoqi/qi: %s" % e
     print "Ejecuta este script dentro del contenedor pynaoqi:test."
     sys.exit(1)
 
-# El modulo ALModule debe ser importable para registrarlo en el broker.
-import nao_broker_module  # noqa: F401
+import nao_broker_module
 
 NAO_IP = "127.0.0.1"
 NAO_PORT = 9559
-BROKER_NAME = "MiBroker"
-BROKER_IP = "0.0.0.0"
 BROKER_PORT = 55555
 MODULE_NAME = "ModuloSaludo"
 MEMORY_KEY = "example/broker/saludo"
@@ -67,27 +66,38 @@ signal.signal(signal.SIGTERM, stop)
 
 
 def run_broker():
-    """Levanta el broker y registra el modulo ModuloSaludo."""
+    """Expone ModuloSaludo como servicio remoto y espera llamadas."""
     try:
-        broker = ALBroker(BROKER_NAME, BROKER_IP, BROKER_PORT,
-                          NAO_IP, NAO_PORT)
-        print "Broker '%s' escuchando en %s:%d, conectado a NAO %s:%d" % (
-            BROKER_NAME, BROKER_IP, BROKER_PORT, NAO_IP, NAO_PORT)
+        app = qi.Application(["nao_broker_demo"])
+        app.start()
     except Exception as e:
-        print "ERROR al crear el broker: %s" % e
+        print "ERROR al conectar con NAOqi (%s:%d): %s" % (
+            NAO_IP, NAO_PORT, e)
         sys.exit(1)
 
+    modulo = nao_broker_module.ModuloSaludo()
+
+    # Suscripcion al evento de ALMemory mediante el signal de qi.
     try:
-        modulo = nao_broker_module.ModuloSaludo(MODULE_NAME)
-        print "Modulo '%s' registrado en el broker." % MODULE_NAME
+        memory = app.session.service("ALMemory")
+        subscriber = memory.subscriber(MEMORY_KEY)
+        subscriber.signal.connect(modulo.onSaludoDisparado)
     except Exception as e:
-        print "ERROR al registrar el modulo: %s" % e
-        try:
-            broker.shutdown()
-        except Exception:
-            pass
+        print "ERROR al suscribirse a '%s': %s" % (MEMORY_KEY, e)
         sys.exit(1)
 
+    # Servicio directorio propio del broker en el puerto 55555.
+    try:
+        broker_session = qi.Session()
+        broker_session.listenStandalone("tcp://0.0.0.0:%d" % BROKER_PORT)
+        broker_session.registerService(MODULE_NAME, modulo)
+    except Exception as e:
+        print "ERROR al crear el servicio directorio: %s" % e
+        sys.exit(1)
+
+    print "Broker escuchando en 0.0.0.0:%d, conectado a NAO %s:%d" % (
+        BROKER_PORT, NAO_IP, NAO_PORT)
+    print "Modulo '%s' registrado en el broker." % MODULE_NAME
     print "Broker listo. Esperando llamadas de clientes. Ctrl+C para salir.\n"
     sys.stdout.flush()
 
@@ -97,19 +107,16 @@ def run_broker():
     except KeyboardInterrupt:
         pass
     finally:
-        running[0] = False
-        try:
-            broker.shutdown()
-            print "\nBroker detenido."
-        except Exception:
-            pass
+        print "\nBroker detenido."
         sys.stdout.flush()
 
 
 def run_client():
-    """Se conecta al modulo remoto y llama a sus metodos."""
+    """Se conecta al servicio remoto y llama a sus metodos."""
     try:
-        modulo = ALProxy(MODULE_NAME, "127.0.0.1", BROKER_PORT)
+        broker_session = qi.Session()
+        broker_session.connect("tcp://127.0.0.1:%d" % BROKER_PORT)
+        modulo = broker_session.service(MODULE_NAME)
         print "Conectado al modulo remoto '%s' en el puerto %d" % (
             MODULE_NAME, BROKER_PORT)
     except Exception as e:
@@ -128,16 +135,16 @@ def run_client():
 
     # Llamar a sumar()
     try:
-        resultado = modulo.sumar(21, 21)
+        resultado = int(modulo.sumar(21, 21))
         print "[CLIENTE] sumar(21, 21) -> %r" % resultado
         sys.stdout.flush()
     except Exception as e:
         print "ERROR llamando a sumar: %s" % e
 
-    # Disparar el evento publicando en ALMemory
+    # Disparar el evento publicando en ALMemory.
     try:
         memory = ALProxy("ALMemory", NAO_IP, NAO_PORT)
-        memory.insertData(MEMORY_KEY, "evento desde ALBroker")
+        memory.raiseEvent(MEMORY_KEY, "evento desde ALBroker")
         print "[CLIENTE] Publicado en '%s' para disparar el evento." % (
             MEMORY_KEY)
         sys.stdout.flush()
@@ -151,7 +158,7 @@ def run_client():
 def main():
     if len(sys.argv) < 2 or sys.argv[1] not in ("broker", "client"):
         print "Uso: python2.7 nao_broker_demo.py [broker|client]"
-        print "  broker : levanta ALBroker y registra ModuloSaludo"
+        print "  broker : expone ModuloSaludo como servicio remoto"
         print "  client : se conecta a ModuloSaludo y llama a sus metodos"
         sys.exit(1)
 

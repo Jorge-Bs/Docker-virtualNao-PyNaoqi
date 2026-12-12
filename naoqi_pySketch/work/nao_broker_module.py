@@ -1,31 +1,36 @@
 #!/usr/bin/env python2.7
 # -*- coding: utf-8 -*-
 """
-Modulo ALModule para el ejemplo ALBroker de NAOqi.
+Modulo Python expuesto como servicio remoto por el ejemplo ALBroker.
 
-Un modulo heredando de ALModule se registra en un ALBroker y queda expuesto
-como un servicio remoto al que otros proxies pueden llamar metodos y
-suscribirse a eventos.
+En NAOqi 2.1 el mecanismo vigente para registrar modulos Python como
+servicios remotos es el servicio directorio de qi (sucesor de ALBroker):
+
+  - El broker crea un ``qi.Session``, escucha en un puerto propio
+    (``listenStandalone``) y registra el objeto Python con
+    ``registerService``.
+  - Los metodos publicos de la clase quedan expuestos como metodos remotos.
+  - Otros procesos pueden conectarse con ``qi.Session().connect(...)`` y
+    obtener el servicio con ``session.service("ModuloSaludo")``.
 
 Clase: ModuloSaludo
 Metodos expuestos:
   - saludar(nombre) -> str
   - sumar(a, b) -> int
-Evento:
-  - onSaludoDisparado(key, value, message) invocado cuando cambia
-    "example/broker/saludo" en ALMemory.
+Callback de evento:
+  - onSaludoDisparado(value) invocado cuando cambia
+    "example/broker/saludo" en ALMemory (via signal de qi).
 """
 import sys
 
-from naoqi import ALModule
 
-
-class ModuloSaludo(ALModule):
-    def __init__(self, name):
-        ALModule.__init__(self, name)
+class ModuloSaludo:
+    def __init__(self):
+        pass
 
     def saludar(self, nombre):
         """Metodo remoto: devuelve un saludo."""
+        nombre = str(nombre)
         msg = "Hola, %s!" % nombre
         print "[MODULO] saludar(%r) -> %r" % (nombre, msg)
         sys.stdout.flush()
@@ -33,13 +38,14 @@ class ModuloSaludo(ALModule):
 
     def sumar(self, a, b):
         """Metodo remoto: devuelve la suma de dos enteros."""
+        a = int(a)
+        b = int(b)
         resultado = a + b
         print "[MODULO] sumar(%r, %r) -> %r" % (a, b, resultado)
         sys.stdout.flush()
         return resultado
 
-    def onSaludoDisparado(self, key, value, message):
-        """Callback de evento ALMemory."""
-        print "[EVENTO-BROKER] clave=%r valor=%r mensaje=%r" % (
-            key, value, message)
+    def onSaludoDisparado(self, value):
+        """Callback de evento ALMemory (recibe el nuevo valor de la clave)."""
+        print "[EVENTO-BROKER] valor=%r" % (value,)
         sys.stdout.flush()

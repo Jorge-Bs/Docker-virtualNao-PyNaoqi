@@ -10,29 +10,41 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      DOCKER_BUILDKIT: "1"
     steps:
       - name: Checkout repositorio (con Git LFS)
         uses: actions/checkout@v4
         with:
           lfs: true
 
-      - name: Configurar Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
       - name: Construir imagen nao:test (naoqi_virtual)
         working-directory: ./naoqi_virtual
         run: |
-          docker buildx build --platform linux/amd64 -t nao:test --load .
+          docker build --platform linux/amd64 -t nao:test .
 
       - name: Construir imagen pynaoqi:test (naoqi_pySketch)
         working-directory: ./naoqi_pySketch
         run: |
-          docker buildx build --platform linux/amd64 -t pynaoqi:test --load .
+          docker build --platform linux/amd64 -t pynaoqi:test .
 
-      - name: Arrancar Nao virtual (puerto 9559, red host)
+      - name: Arrancar Nao virtual y esperar a que NAOqi este listo
         run: |
           docker run -d --name virtual_nao --network host nao:test
-          sleep 8
+          for i in $(seq 1 60); do
+            if (echo > /dev/tcp/127.0.0.1/9559) 2>/dev/null; then
+              echo "Puerto 9559 disponible tras ${i} intentos"
+              break
+            fi
+            echo "Esperando a NAOqi... intento ${i}/60"
+            sleep 2
+          done
+          if ! (echo > /dev/tcp/127.0.0.1/9559) 2>/dev/null; then
+            echo "ERROR: NAOqi no estuvo disponible en el puerto 9559"
+            docker logs virtual_nao 2>&1 | tail -40 || true
+            exit 1
+          fi
+          sleep 2
 
       - name: Ejecutar suscriptor de latencia (ejemplo 2)
         run: |
@@ -54,7 +66,6 @@ jobs:
           docker logs pubsub_latency_sub 2>&1 | tee /tmp/sub_latency.log
           cat /tmp/pub_latency.log
           grep -q "Conectado a ALMemory en 127.0.0.1:9559" /tmp/sub_latency.log
-          grep -q "Suscrito a eventos de 'example/latency/seq'" /tmp/sub_latency.log || true
           grep -q "\[PUBLISHED\] example/latency/seq" /tmp/pub_latency.log
 
       - name: Limpiar contenedores

@@ -95,7 +95,10 @@ jobs:
           docker logs payload_sub > results/subscriber.log 2>&1 || true
           docker logs virtual_nao > results/nao.log 2>&1 || true
 
-      
+      - name: Validar, evaluar y generar informe
+        if: always()
+        run: |
+          python scripts/evaluate_payload.py results/subscriber.log -o results/reporte.txt
 
       - name: Publicar logs e informe
         if: always()

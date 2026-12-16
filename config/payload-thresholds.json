@@ -1,0 +1,20 @@
+{
+  "minimum_samples": 10,
+  "payloads": {
+    "small": {
+      "latency_mean_ms": { "warning": 10, "critical": 25 },
+      "latency_p95_ms":  { "warning": 20, "critical": 50 },
+      "jitter_ms":       { "warning": 5, "critical": 15 }
+    },
+    "medium": {
+      "latency_mean_ms": { "warning": 10, "critical": 25 },
+      "latency_p95_ms":  { "warning": 20, "critical": 50 },
+      "jitter_ms":       { "warning": 5, "critical": 15 }
+    },
+    "large": {
+      "latency_mean_ms": { "warning": 10, "critical": 25 },
+      "latency_p95_ms":  { "warning": 20, "critical": 50 },
+      "jitter_ms":       { "warning": 5, "critical": 15 }
+    }
+  }
+}

@@ -1,0 +1,120 @@
+name: "CI - Ejemplo 6: payload, latencia y jitter"
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  payload-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DOCKER_BUILDKIT: "1"
+
+    steps:
+      - name: Descargar repositorio y binarios LFS
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Preparar resultados
+        run: mkdir -p results
+
+      - name: Construir imágenes
+        run: |
+          docker build --platform linux/amd64 -t nao:test ./naoqi_virtual
+          docker build --platform linux/amd64 -t pynaoqi:test ./naoqi_pySketch
+
+      - name: Iniciar NAO virtual y esperar a NAOqi
+        run: |
+          docker run -d --name virtual_nao --network host nao:test
+
+          for i in $(seq 1 60); do
+            if (echo > /dev/tcp/127.0.0.1/9559) 2>/dev/null; then
+              echo "NAOqi disponible"
+              break
+            fi
+            sleep 2
+          done
+
+          if ! (echo > /dev/tcp/127.0.0.1/9559) 2>/dev/null; then
+            docker logs virtual_nao || true
+            echo "::error::NAOqi no abrió el puerto 9559"
+            exit 1
+          fi
+
+      - name: Iniciar suscriptor y esperar a que esté preparado
+        run: |
+          docker run -d --name payload_sub --network host \
+            -v "$(pwd)/naoqi_pySketch/work:/app" \
+            -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
+            pynaoqi:test python2.7 /app/pubsub_payload.py sub
+
+          for i in $(seq 1 30); do
+            if docker logs payload_sub 2>&1 | grep -q "Suscrito a claves de payload"; then
+              echo "Suscriptor preparado"
+              exit 0
+            fi
+            sleep 1
+          done
+
+          echo "::error::El suscriptor no se preparó"
+          docker logs payload_sub || true
+          exit 1
+
+      - name: Publicar los tres tamaños de payload
+        run: |
+          # Cada clave se publica aproximadamente cada 3 s.
+          # 40 s permiten obtener al menos 10 muestras por tamaño.
+          set +e
+          docker run --rm --network host \
+            -v "$(pwd)/naoqi_pySketch/work:/app" \
+            -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
+            pynaoqi:test timeout --signal=INT 40s \
+            python2.7 /app/pubsub_payload.py pub \
+            > results/publisher.log 2>&1
+          status=$?
+          set -e
+
+          # El publicador es continuo: timeout (124) es el final esperado.
+          if [ "$status" -ne 124 ]; then
+            cat results/publisher.log
+            echo "::error::El publicador terminó inesperadamente (código $status)"
+            exit 1
+          fi
+
+      - name: Detener suscriptor y guardar logs
+        if: always()
+        run: |
+          docker stop --time 10 payload_sub >/dev/null 2>&1 || true
+          docker logs payload_sub > results/subscriber.log 2>&1 || true
+          docker logs virtual_nao > results/nao.log 2>&1 || true
+
+      - name: Validar, evaluar y generar informe
+        if: always()
+        run: |
+          python3 scripts/evaluate_payload.py \
+            --publisher-log results/publisher.log \
+            --subscriber-log results/subscriber.log \
+            --thresholds config/payload-thresholds.json \
+            --json-out results/metrics.json \
+            --csv-out results/metrics.csv \
+            --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar logs e informe
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-payload
+          path: results/
+          if-no-files-found: warn
+
+      - name: Limpiar contenedores
+        if: always()
+        run: |
+          docker rm -f payload_sub virtual_nao 2>/dev/null || true
